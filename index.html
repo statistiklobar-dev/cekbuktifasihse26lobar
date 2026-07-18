@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Verifikasi FASIH & Coverage Usaha</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tom Select CSS & JS -->
+  <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            seOrange: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { background-color: #fff7ed; }
+    .table-container::-webkit-scrollbar { height: 10px; width: 10px; }
+    .table-container::-webkit-scrollbar-track { background: #ffedd5; border-radius: 8px; }
+    .table-container::-webkit-scrollbar-thumb { background: #fb923c; border-radius: 8px; }
+    .table-container::-webkit-scrollbar-thumb:hover { background: #f97316; }
+    
+    th { position: sticky; top: 0; z-index: 20; background-color: #ffedd5 !important; color: #c2410c !important; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center !important; }
+    
+    .loader-ring { display: inline-block; width: 50px; height: 50px; }
+    .loader-ring:after {
+      content: " "; display: block; width: 40px; height: 40px; margin: 5px; border-radius: 50%; border: 4px solid #f97316; border-color: #f97316 transparent #f97316 transparent; animation: loader-ring 1.2s linear infinite;
+    }
+    @keyframes loader-ring { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .swal2-popup.detail-modal { padding: 0; border-radius: 0.75rem; overflow: hidden; }
+    .swal2-html-container { margin: 0 !important; padding: 0 !important; }
+
+    .ts-control { border-radius: 0.5rem; padding: 0.6rem 1rem; border-color: #e5e7eb; font-size: 0.875rem; color: #374151; }
+    .ts-control.focus { border-color: #fb923c; box-shadow: 0 0 0 2px #ffedd5; }
+    .ts-dropdown { border-radius: 0.5rem; border-color: #e5e7eb; margin-top: 4px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+    .ts-dropdown .option:hover, .ts-dropdown .option.active { background-color: #ffedd5; color: #c2410c; }
+  </style>
+</head>
+
+<body class="font-sans text-gray-700 antialiased">
+  
+  <header class="bg-white shadow-sm border-t-4 border-seOrange-500 relative z-20">
+    <div class="max-w-[1600px] mx-auto py-5 px-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-gray-800 flex items-center">
+            <div class="bg-seOrange-500 text-white p-2 rounded-lg mr-3 shadow-md"><i class="fa-solid fa-clipboard-check"></i></div>
+            Verifikasi FASIH & Coverage Usaha
+          </h1>
+          <p class="text-gray-500 font-medium mt-1 ml-12 text-sm">Sensus Ekonomi 2026 &mdash; BPS Kabupaten Lombok Barat</p>
+        </div>
+        <div class="bg-seOrange-50 border border-seOrange-200 rounded-lg px-4 py-2 text-sm font-semibold text-seOrange-700 flex items-center gap-2">
+          <div class="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></div>
+          Database Tersinkronisasi
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto px-6 py-6">
+    
+    <div class="bg-white rounded-xl shadow-sm border border-seOrange-100 p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+      <div class="w-full md:w-1/2">
+        <label for="filterMitra" class="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">
+          <i class="fa-solid fa-filter text-seOrange-500 mr-1"></i> Filter Nama Mitra (Ketik untuk mencari)
+        </label>
+        <select id="filterMitra" placeholder="-- Ketik atau Pilih Nama Mitra --" autocomplete="off">
+          <option value="">-- Tampilkan Seluruh Mitra --</option>
+        </select>
+      </div>
+      <div class="text-sm font-semibold text-gray-600 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 shrink-0">
+        Total Data: <span id="rowCount" class="text-seOrange-600 font-bold text-lg">0</span> baris
+      </div>
+    </div>
+
+    <div id="loadingState" class="bg-white rounded-xl shadow-sm border border-seOrange-100 p-16 text-center">
+      <div class="loader-ring mb-2"></div>
+      <h2 class="text-lg font-bold text-gray-700">Mengambil Data</h2>
+      <p class="text-gray-500 text-sm mt-1">Mohon tunggu, sedang menghubungkan ke server...</p>
+    </div>
+
+    <div id="tableWrapper" class="hidden bg-white rounded-xl shadow-md border border-seOrange-100 overflow-hidden relative z-0">
+      <div class="table-container overflow-x-auto max-h-[70vh]">
+        <table class="w-full text-left border-collapse">
+          <thead class="text-[11px] md:text-xs uppercase tracking-wide border-b border-seOrange-200">
+            <tr>
+              <th class="py-4 px-4 font-bold w-12 border-r border-white/50">No</th>
+              <th class="py-4 px-4 font-bold min-w-[120px] border-r border-white/50">Bukti FASIH</th>
+              <th class="py-4 px-4 font-bold min-w-[200px] border-r border-white/50">Kode & Nama SLS</th>
+              <th class="py-4 px-4 font-bold min-w-[250px] border-r border-white/50">Nama Mitra</th>
+              <th class="py-4 px-4 font-bold min-w-[180px] border-r border-white/50">Nama PML</th>
+              <th class="py-4 px-4 font-bold min-w-[130px] border-r border-white/50">Status Coverage</th>
+              <th class="py-4 px-4 font-bold min-w-[100px] border-r border-white/50">Jml Usaha<br><span class="text-[10px] text-seOrange-600/70 font-normal normal-case">(Data / Target)</span></th>
+              <th class="py-4 px-4 font-bold min-w-[120px] border-r border-white/50">Cek Coverage</th>
+              <th class="py-4 px-4 font-bold min-w-[130px] border-r border-white/50">Tanggal Upload Bukti</th>
+              <th class="py-4 px-4 font-bold min-w-[120px] border-r border-white/50">Flag</th>
+              <th class="py-4 px-4 font-bold min-w-[180px]">Hasil Tim Admin</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="text-sm divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- URL DEPLOYMENT GOOGLE APPS SCRIPT ---
+    const API_URL = "https://script.google.com/macros/s/AKfycbwGc_yrTH9ypYg03mVVJt91lthZtkO6VLSLI-U7mOGeVzxQt5EW08xTVcFteeAf_tNc/exec"; 
+    
+    let globalData = [];
+    let tomSelectInstance = null;
+
+    window.onload = function() {
+      // Menggunakan fetch() untuk memanggil API
+      fetch(API_URL + "?action=getData")
+        .then(response => response.json())
+        .then(response => {
+          if (response.status === 'error') {
+            Swal.fire('Gagal', response.message, 'error');
+            return;
+          }
+          globalData = response.data;
+          document.getElementById('loadingState').style.display = 'none';
+          populateMitraFilter();
+          renderTable(globalData);
+          document.getElementById('tableWrapper').classList.remove('hidden');
+        })
+        .catch(error => {
+          document.getElementById('loadingState').style.display = 'none';
+          Swal.fire('Koneksi Terputus', error.message, 'error');
+        });
+    };
+
+    function populateMitraFilter() {
+      const select = document.getElementById('filterMitra');
+      const uniqueMitras = [...new Set(globalData.map(item => item["Nama Mitra"]))].filter(Boolean).sort();
+      
+      select.innerHTML = '<option value="">-- Tampilkan Seluruh Mitra --</option>';
+      uniqueMitras.forEach(mitra => {
+        let opt = document.createElement('option');
+        opt.value = mitra; opt.innerHTML = mitra;
+        select.appendChild(opt);
+      });
+
+      if (tomSelectInstance) { tomSelectInstance.destroy(); }
+      tomSelectInstance = new TomSelect("#filterMitra", {
+        create: false,
+        sortField: { field: "text", direction: "asc" },
+        onChange: function(value) { applyFilter(value); }
+      });
+    }
+
+    function applyFilter(selectedValue) {
+      const mitraVal = selectedValue !== undefined ? selectedValue : document.getElementById('filterMitra').value;
+      if (mitraVal === "") {
+        renderTable(globalData);
+      } else {
+        const filteredData = globalData.filter(item => item["Nama Mitra"] === mitraVal);
+        renderTable(filteredData);
+      }
+    }
+
+    function renderTable(dataArray) {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = "";
+      document.getElementById('rowCount').innerText = dataArray.length;
+
+      if(dataArray.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-gray-400">Tidak ada data ditemukan.</td></tr>`;
+        return;
+      }
+
+      dataArray.forEach((row, index) => {
+        let flagText = (row["Flag Pemeriksaan"] || '').trim();
+        let isWarning = flagText.toLowerCase().includes('butuh perbaikan');
+        let trClass = isWarning 
+          ? 'bg-[#fffbeb] hover:bg-[#fef3c7] transition-colors border-l-4 border-l-amber-400' 
+          : 'bg-white hover:bg-seOrange-50/50 transition-colors border-l-4 border-l-transparent';
+        
+        const tr = document.createElement('tr');
+        tr.className = trClass;
+
+        let statusText = row["STATUS COVERAGE USAHA"] || '-';
+        let statusBadge = '';
+        if (statusText.toLowerCase().includes('under')) {
+          statusBadge = `<span class="inline-flex px-2 py-1 rounded text-[11px] font-bold bg-red-100 text-red-600 border border-red-200">${statusText}</span>`;
+        } else if (statusText.toLowerCase().includes('over') || statusText.toLowerCase().includes('sesuai')) {
+          statusBadge = `<span class="inline-flex px-2 py-1 rounded text-[11px] font-bold bg-emerald-100 text-emerald-600 border border-emerald-200">${statusText}</span>`;
+        } else {
+          statusBadge = `<span class="px-2 py-1 rounded text-[11px] font-medium bg-gray-100 text-gray-600 border border-gray-200">${statusText}</span>`;
+        }
+        
+        let photoPath = row["SS Fasih"];
+        let btnFotoHtml = `<span class="text-gray-300 italic text-xs">-</span>`;
+        if (photoPath && photoPath.trim() !== "") {
+          btnFotoHtml = `
+            <button onclick="viewImage('${photoPath}')" class="bg-gradient-to-r from-seOrange-400 to-seOrange-500 hover:from-seOrange-500 hover:to-seOrange-600 text-white px-3 py-1.5 rounded shadow-sm hover:shadow transition-all text-[11px] font-bold flex items-center justify-center gap-1.5 mx-auto">
+              <i class="fa-regular fa-image"></i> Buka
+            </button>`;
+        }
+
+        let safeRowData = encodeURIComponent(JSON.stringify(row));
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 text-center text-gray-400 font-medium">${index + 1}</td>
+          <td class="py-3 px-4 text-center align-top pt-4">${btnFotoHtml}</td>
+          <td class="py-3 px-4 font-semibold text-gray-700 min-w-[200px] max-w-[250px] whitespace-normal break-words leading-snug">${row["[Kode] Nama SLS"] || '-'}</td>
+          <td class="py-3 px-4 align-top pt-4 min-w-[250px] max-w-[280px] whitespace-normal break-words leading-snug">
+            <span class="font-medium text-seOrange-700">${row["Nama Mitra"] || '-'}</span>
+            <button onclick="openProfileModal('${safeRowData}')" class="inline-flex items-center justify-center align-middle bg-seOrange-100 hover:bg-seOrange-200 text-seOrange-600 px-1.5 py-0.5 ml-1 rounded shadow-sm border border-seOrange-200 transition-colors" title="Lihat Profil Lengkap">
+              <i class="fa-solid fa-eye text-[11px]"></i>
+            </button>
+          </td>
+          <td class="py-3 px-4 text-gray-600 min-w-[180px] max-w-[220px] whitespace-normal break-words leading-snug">${row["Nama PML"] || '-'}</td>
+          <td class="py-3 px-4 text-center align-top pt-4">${statusBadge}</td>
+          <td class="py-3 px-4 text-center align-top pt-4">
+            <div class="font-mono font-semibold text-gray-700"><span class="${statusText.toLowerCase().includes('under') ? 'text-red-500' : 'text-gray-800'}">${row["Jumlah Usaha Didata"] || 0}</span> / ${row["Jumlah Usaha Target"] || 0}</div>
+          </td>
+          <td class="py-3 px-4 text-center text-gray-600 text-sm align-top pt-4">${row["CEK COVERAGE USAHA"] || '-'}</td>
+          <td class="py-3 px-4 text-center text-gray-500 text-sm align-top pt-4 whitespace-nowrap">${row["Tanggal"] || '-'}</td>
+          <td class="py-3 px-4 text-center text-sm align-top pt-4 font-bold ${isWarning ? 'text-amber-600' : 'text-gray-600'}">${flagText || '-'}</td>
+          <td class="py-3 px-4 text-gray-600 italic text-sm min-w-[180px] max-w-[250px] whitespace-normal break-words leading-snug">${row["Hasil Pemeriksaan oleh Tim Administrasi"] || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function viewImage(appSheetPath) {
+      Swal.fire({
+        title: '<span class="text-gray-700 text-lg font-bold">Mencari Bukti FASIH</span>',
+        html: '<p class="text-sm text-gray-500">Membaca file gambar...</p>',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading() }
+      });
+
+      // Menggunakan fetch untuk mengambil gambar dari API
+      fetch(API_URL + "?action=getImage&path=" + encodeURIComponent(appSheetPath))
+        .then(res => res.json())
+        .then(response => {
+          if(response.status === 'success' && response.base64Data) {
+             Swal.fire({
+                title: '<span class="text-seOrange-600 font-bold text-lg">Bukti FASIH</span>',
+                imageUrl: response.base64Data,
+                imageAlt: 'Bukti SS',
+                width: '70%',
+                confirmButtonColor: '#f97316',
+                confirmButtonText: 'Tutup'
+             });
+          } else {
+             Swal.fire('Tidak Ditemukan', 'Gambar gagal dimuat atau belum tersinkronisasi.', 'error');
+          }
+        })
+        .catch(error => { Swal.fire('Error', error.message, 'error'); });
+    }
+
+    function openProfileModal(encodedRow) {
+      const row = JSON.parse(decodeURIComponent(encodedRow));
+      const photoPath = row["SS Fasih"];
+
+      let statusText = row["STATUS COVERAGE USAHA"] || '-';
+      let statusColor = statusText.toLowerCase().includes('under') ? 'text-red-600 bg-red-100 border-red-200' : 
+                        (statusText.toLowerCase().includes('over') || statusText.toLowerCase().includes('sesuai') ? 'text-emerald-600 bg-emerald-100 border-emerald-200' : 'text-gray-600 bg-gray-100 border-gray-200');
+
+      const modalHtml = `
+        <div class="bg-white text-left font-sans">
+          <div class="bg-slate-50 border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+            <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-address-card text-seOrange-500 mr-2"></i> Detail Informasi Mitra & SLS</h2>
+          </div>
+          
+          <div class="p-6 flex flex-col md:flex-row gap-8 bg-white">
+            <div class="w-full md:w-1/3 flex flex-col items-center">
+              <div id="profile-img-container" class="w-full aspect-[3/4] bg-gray-100 rounded-xl border border-gray-200 shadow-inner flex flex-col items-center justify-center overflow-hidden mb-5 relative hover:opacity-90 transition-opacity">
+                ${photoPath ? 
+                  `<div id="profile-loading" class="flex flex-col items-center justify-center text-gray-400">
+                     <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 text-seOrange-400"></i>
+                     <span class="text-xs">Memuat Bukti...</span>
+                   </div>
+                   <img id="profile-actual-img" src="" class="hidden object-cover w-full h-full absolute inset-0 z-10 cursor-pointer" onclick="viewImage('${photoPath}')" title="Klik untuk Perbesar">` 
+                  : `<i class="fa-regular fa-image text-4xl text-gray-300 mb-2"></i><span class="text-xs text-gray-400">Tidak ada bukti</span>`
+                }
+              </div>
+              <h3 class="font-bold text-gray-800 text-center uppercase tracking-wide leading-tight mb-2">${row["Nama Mitra"] || '-'}</h3>
+              <p class="text-sm font-semibold text-seOrange-600 bg-seOrange-50 px-3 py-1 rounded-full border border-seOrange-100 text-center">${row["Kedudukan"] || '-'}</p>
+            </div>
+
+            <div class="w-full md:w-2/3">
+              <div class="flex gap-2 border-b border-gray-200 mb-4 pb-0">
+                <div class="px-4 py-2 bg-gray-50 text-gray-700 text-sm font-semibold border border-b-0 border-gray-200 rounded-t-lg"><i class="fa-solid fa-file-lines mr-1.5"></i> Ringkasan SLS</div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-4">
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Nama PML</p><p class="text-sm font-semibold text-gray-800">${row["Nama PML"] || '-'}</p></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">[Kode] Nama SLS</p><p class="text-sm font-semibold text-gray-800 leading-snug">${row["[Kode] Nama SLS"] || '-'}</p></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Status Coverage</p><span class="inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold border ${statusColor}">${statusText}</span></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Jml Usaha (Data / Target)</p><p class="text-sm font-bold text-gray-800 font-mono">${row["Jumlah Usaha Didata"] || '0'} / <span class="text-gray-500">${row["Jumlah Usaha Target"] || '0'}</span></p></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Cek Coverage</p><p class="text-sm font-semibold text-gray-800">${row["CEK COVERAGE USAHA"] || '-'}</p></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Tanggal Upload Bukti</p><p class="text-sm font-semibold text-gray-800">${row["Tanggal"] || '-'}</p></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Flag Pemeriksaan</p><p class="text-sm font-bold ${row["Flag Pemeriksaan"]?.toLowerCase().includes('butuh') ? 'text-amber-600' : 'text-gray-800'}">${row["Flag Pemeriksaan"] || '-'}</p></div>
+                <div><p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Hasil Tim Administrasi</p><p class="text-sm font-medium text-gray-600 italic leading-snug">${row["Hasil Pemeriksaan oleh Tim Administrasi"] || '-'}</p></div>
+
+                <div class="sm:col-span-2 mt-2 bg-orange-50/50 border border-orange-100 p-4 rounded-xl shadow-sm">
+                  <p class="text-[11px] font-bold text-seOrange-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> Alasan Undercoverage</p>
+                  <p class="text-sm font-medium text-gray-800 leading-relaxed">${row["Alasan Undercoverage"] || '<span class="text-gray-400 italic">Tidak ada alasan yang dicatat.</span>'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      Swal.fire({
+        html: modalHtml, width: 850, showConfirmButton: true, confirmButtonText: 'Tutup Detail', confirmButtonColor: '#ea580c', customClass: { popup: 'detail-modal' }
+      });
+
+      if (photoPath) {
+        fetch(API_URL + "?action=getImage&path=" + encodeURIComponent(photoPath))
+          .then(res => res.json())
+          .then(response => {
+             const loadingEl = document.getElementById('profile-loading');
+             const imgEl = document.getElementById('profile-actual-img');
+             if(response.status === 'success' && response.base64Data && loadingEl && imgEl) {
+                loadingEl.classList.add('hidden');
+                imgEl.src = response.base64Data;
+                imgEl.classList.remove('hidden');
+             } else if(loadingEl) {
+                loadingEl.innerHTML = '<i class="fa-solid fa-link-slash text-xl text-red-300 mb-2"></i><span class="text-xs text-red-400">Gambar Gagal Dimuat</span>';
+             }
+          });
+      }
+    }
+  </script>
+</body>
+</html>
